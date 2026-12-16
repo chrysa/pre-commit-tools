@@ -5,7 +5,8 @@ ifneq (,)
 endif
 
 PYTHON      ?= python3
-PIP         ?= pip
+UV          ?= uv
+RUN         ?= $(UV) run --locked --no-sync
 PACKAGE_DIR  = pre_commit_hooks
 PROJECT_NAME ?= pre-commit-tools
 
@@ -51,30 +52,28 @@ help: ## Display this help message
 # ── Installation ────────────────────────────────────────────────────────────
 
 install: ## Install package with all extras
-	$(PIP) install -e ".[format_dockerfile,yaml]"
+	$(UV) sync --locked --extra format_dockerfile --extra yaml
 
 install-dev: ## Install package + dev dependencies (lint, type-check, test, build)
-	$(PIP) install -e ".[format_dockerfile,yaml,dead_code]"
-	$(PIP) install ruff mypy pylint pytest pytest-cov build twine
+	$(UV) sync --locked --extra dev --extra pylint_report
 
 install-pre-commit: ## Install and configure git pre-commit hooks
-	$(PIP) install --quiet pre-commit
-	pre-commit install
-	pre-commit autoupdate
+	$(UV) tool run pre-commit install
+	$(UV) tool run pre-commit autoupdate
 
 # ── Quality ──────────────────────────────────────────────────────────────────
 
 lint: ## Run ruff linting
-	ruff check $(PACKAGE_DIR)
+	$(RUN) ruff check $(PACKAGE_DIR)
 
 format: ## Run ruff formatter
-	ruff format $(PACKAGE_DIR)
+	$(RUN) ruff format $(PACKAGE_DIR)
 
 format-check: ## Check ruff formatting (no changes)
-	ruff format --check $(PACKAGE_DIR)
+	$(RUN) ruff format --check $(PACKAGE_DIR)
 
 typecheck: ## Run mypy type checking
-	mypy --config-file=pyproject.toml $(PACKAGE_DIR)
+	$(RUN) mypy --config-file=pyproject.toml $(PACKAGE_DIR)
 
 pylint: ## Run pylint static analysis
 	pylint --rcfile=setup.cfg --reports=no --score=no --persistent=no $(PACKAGE_DIR)
@@ -90,22 +89,22 @@ pre-commit-manual: ## Run manual-stage pre-commit hooks on every file
 # ── Tests ────────────────────────────────────────────────────────────────────
 
 test: ## Run test suite
-	pytest
+	$(RUN) pytest
 
 docker-test: ## Run test suite inside Docker (CI-compatible)
 	docker build -f Dockerfile.test -t pre-commit-tools-test .
 	docker run --rm pre-commit-tools-test
 
 test-cov: ## Run test suite with coverage report
-	pytest --cov=$(PACKAGE_DIR) --cov-branch \
+	$(RUN) pytest --cov=$(PACKAGE_DIR) --cov-branch \
 		--cov-report=xml:reports/coverage.xml \
 		--cov-report=html:reports/coverage_html_report
 
 test-fail-fast: ## Run tests and stop on first failure
-	pytest --failed-first --showlocals -x
+	$(RUN) pytest --failed-first --showlocals -x
 
 test-debug: ## Run tests and launch pdb on first failure
-	pytest --failed-first --pdb
+	$(RUN) pytest --failed-first --pdb
 
 # ── Build & Release ──────────────────────────────────────────────────────────
 
@@ -114,26 +113,29 @@ clean: ## Remove all build / cache artefacts
 	@find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
 
 build: clean ## Build source and wheel distribution packages
-	$(PYTHON) -m build
+	$(UV) build
 
 publish: build ## Upload distribution to PyPI
-	$(PYTHON) -m twine upload dist/*
+	$(UV) publish dist/*
 
 publish-test: build ## Upload distribution to TestPyPI
-	$(PYTHON) -m twine upload --repository-url https://test.pypi.org/legacy/ dist/*
+	$(UV) publish --publish-url https://test.pypi.org/legacy/ dist/*
 
 # ── Quality Gates ──────────────────────────────────────────────────────────────
 
 quality-gate-baseline: ## Record baseline metrics for regression detection
-	@$(PYTHON) scripts/quality_gate.py baseline
+	@$(RUN) python scripts/quality_gate.py baseline
 
 quality-gate-verify: ## Verify no regression since baseline
-	@$(PYTHON) scripts/quality_gate.py verify
+	@$(RUN) python scripts/quality_gate.py verify
 
 # ─── Compat aliases ───────────────────────────────────────────────────────────
 
 dev: ## Start development environment (install package in editable mode)
-	pip install -e .[dev]
+	$(UV) sync --locked --extra dev
 
-.PHONY: ci
-ci: lint typecheck test  ## CI: run all checks (lint + typecheck + test)
+.PHONY: lock-check ci
+lock-check: ## Check uv.lock is up to date with pyproject.toml
+	$(UV) lock --check
+
+ci: lock-check lint typecheck test  ## CI: run all checks (lint + typecheck + test)

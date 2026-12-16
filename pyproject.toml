@@ -114,7 +114,7 @@ ts_unreachable_code = [
 typecheck = ["mypy", "types-PyYAML"]
 yaml = ["PyYAML==6.0.3"]
 # Everything a quality gate needs: every runtime extra (so the whole suite collects)
-# plus the build backend. Consumed by CI as `pip install -e ".[dev]"`.
+# plus the build backend. Consumed as `uv sync --locked --extra dev`.
 dev = [
     "build",
     "pre_commit_hooks_tools[dead_code,format_dockerfile,lint,screenshot,test,ts_unreachable_code,typecheck,yaml]",

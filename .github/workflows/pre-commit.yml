@@ -21,8 +21,11 @@ jobs:
             - uses: actions/setup-python@v7.1.0
               with:
                   python-version: "3.14"
-            - name: Install package for system hooks
-              run: pip install -e '.[yaml,format_dockerfile,ts_unreachable_code]'
+            - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+            - name: Install package for system hooks (uv, locked)
+              run: |
+                  uv sync --locked --no-build --extra yaml --extra format_dockerfile --extra ts_unreachable_code
+                  echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
             - uses: pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd # v3.0.1
               env:
                   SKIP: no-commit-to-branch

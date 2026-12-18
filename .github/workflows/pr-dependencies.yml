@@ -7,6 +7,11 @@ on:
 
 jobs:
     call:
+        # Least privilege, job level only (no workflow-wide grant):
+        # - issues: write -> the callee adds the 'dependent' label (issues.addLabels).
+        # - pull-requests: write -> NOT used by the job (it only reads PRs), but the
+        #   v1.12.0 callee declares it, and a caller granting less fails at startup.
+        #   Drop to 'read' once chrysa/github-actions#368 is released and pinned.
         permissions:
             issues: write
             pull-requests: write

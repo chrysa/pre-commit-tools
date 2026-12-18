@@ -8,7 +8,7 @@ version = "0.0.34"
 description = "Pre-commit hooks collection for chrysa projects"
 readme = { file = "README.md", content-type = "text/markdown" }
 license = { text = "MIT" }
-requires-python = ">=3.14"
+requires-python = ">=3.13"
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
@@ -114,7 +114,7 @@ ts_unreachable_code = [
 typecheck = ["mypy", "types-PyYAML"]
 yaml = ["PyYAML==6.0.3"]
 # Everything a quality gate needs: every runtime extra (so the whole suite collects)
-# plus the build backend. Consumed by CI as `pip install -e ".[dev]"`.
+# plus the build backend. Consumed as `uv sync --locked --extra dev`.
 dev = [
     "build",
     "pre_commit_hooks_tools[dead_code,format_dockerfile,lint,screenshot,test,ts_unreachable_code,typecheck,yaml]",
@@ -213,7 +213,7 @@ no_implicit_reexport = true
 no_incremental = false
 no_strict_optional = true
 pretty = true
-python_version = "3.14"
+python_version = "3.13"
 show_absolute_path = true
 show_column_numbers = true
 show_error_codes = true
@@ -246,7 +246,7 @@ reports = true
 score = true
 suggestion-mode = true
 unsafe-load-any-extension = false
-py-version = "3.14"
+py-version = "3.13"
 limit-inference-results = 100
 load-plugins = [
     "pylint.extensions.check_elif",

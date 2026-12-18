@@ -41,7 +41,7 @@ class TestDetectHardcodedSecrets:
         assert detect_hardcoded_secrets(src, 'settings.py') == []
 
     def test_disable_comment_suppresses(self) -> None:
-        src = 'SECRET_KEY = "abc123xyz456"  # django-hardcoded-secret: disable\n'
+        src = 'SECRET_KEY = "abc123xyz456"  # django-hardcoded-secret: disable\n'  # gitleaks:allow
         assert detect_hardcoded_secrets(src, 'settings.py') == []
 
     @pytest.mark.parametrize(

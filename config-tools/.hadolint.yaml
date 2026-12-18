@@ -1,10 +1,10 @@
 failure-threshold: error
 ignored:
-- DL3008
-- DL3009
-- DL3015
-- DL4006
+  - DL3008
+  - DL3009
+  - DL3015
+  - DL4006
 trustedRegistries:
-- docker.io
-- gcr.io
-- registry.hub.docker.com
+  - docker.io
+  - gcr.io
+  - registry.hub.docker.com

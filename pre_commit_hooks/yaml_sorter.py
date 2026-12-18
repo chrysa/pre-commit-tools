@@ -129,6 +129,24 @@ def format_yaml(text: str) -> str | None:
     return stream.getvalue()
 
 
+def _resolve_in_tree(filename: str, root: Path | None = None) -> Path | None:
+    """Return the resolved path of ``filename`` when it lies inside ``root``.
+
+    A path argument is untrusted input (the hook is also run by hand and by
+    agents): a path that escapes the working tree is neither read nor written.
+    ``root`` defaults to the current working directory, the repository root
+    pre-commit runs hooks from.
+    """
+    base = (root or Path.cwd()).resolve()
+    try:
+        candidate = Path(filename).resolve()
+    except (OSError, RuntimeError):  # unresolvable path (symlink loop, ...)
+        return None
+    if not candidate.is_relative_to(base) or not candidate.is_file():
+        return None
+    return candidate
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Sort YAML file keys alphabetically and return 1 if any file was modified."""
     tools_instance = PreCommitTools()
@@ -136,7 +154,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     args, _ = tools_instance.get_args(argv=argv)
     changed_file_state = False
     for file in args.filenames:
-        path = Path(file)
+        path = _resolve_in_tree(file)
+        if path is None:
+            continue
         original = path.read_text(encoding='utf-8')
         formatted = format_yaml(original)
         if formatted is None or formatted == original:

@@ -13,6 +13,12 @@ from yamllint.config import YamlLintConfig
 from pre_commit_hooks.yaml_sorter import format_yaml, main, sort_yaml_file
 
 
+@pytest.fixture(autouse=True)
+def _run_from_tmp_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """pre-commit runs hooks from the repository root: files must lie under it."""
+    monkeypatch.chdir(tmp_path)
+
+
 def _write(tmp_path: Path, name: str, content: str) -> str:
     p = tmp_path / name
     p.write_text(content, encoding='utf-8')
@@ -244,3 +250,16 @@ class TestIdempotence:
         f = _write(tmp_path, 'c.yaml', 'b: 1\n# about a\na: 2\n')
         main([f])
         assert '# about a' in Path(f).read_text()
+
+
+class TestPathGuard:
+    def test_file_outside_working_tree_is_not_touched(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        outside = _write(tmp_path, 'outside.yaml', 'b: 1\na: 2\n')
+        inner = tmp_path / 'repo'
+        inner.mkdir()
+        monkeypatch.chdir(inner)
+        assert main([outside]) == 0
+        assert Path(outside).read_text() == 'b: 1\na: 2\n'
+
+    def test_missing_file_is_skipped(self) -> None:
+        assert main(['missing.yaml']) == 0

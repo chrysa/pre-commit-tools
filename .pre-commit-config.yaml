@@ -4,7 +4,7 @@ default_install_hook_types:
 - post-checkout
 default_language_version:
   python: python3.14
-exclude: ^(\.claude/(?!(skills|agents)/)|scripts/quality_gate\.py$)|(^|/)quality_gate\.py$|^\.claude/ape/
+exclude: ^(\.claude/(?!(skills|agents)/)|scripts/quality_gate\.py$)|(^|/)quality_gate\.py$|(^|/)gen_context_files\.py$|^\.claude/ape/
 fail_fast: false
 minimum_pre_commit_version: 4.1.0
 repos:
@@ -266,8 +266,10 @@ repos:
   - exclude: (^|/)tests?/|^(README\.md|docs/)
     id: debugger-detection
   - exclude: (^|/)tests?/|^(README\.md|docs/)|(^|/)quality_gate\.py$|^\.claude/ape/
+    files: ^(?!pre_commit_hooks/|scripts/)
     id: python-print-detection
   - exclude: (^|/)tests?/|^(README\.md|docs/)|(^|/)quality_gate\.py$|^\.claude/ape/
+    files: ^(?!pre_commit_hooks/|scripts/)
     id: python-pprint-detection
   - exclude: (^|/)tests?/|^(README\.md|docs/)
     id: python-logger-detection

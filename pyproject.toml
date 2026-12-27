@@ -106,13 +106,13 @@ format_dockerfile = ["dockerfile-parse==2.0.1"]
 lint = ["ruff==0.16.3"]  # keep in sync with the ruff-pre-commit rev
 pylint_report = ["pylint>=4.0.5", "pylint-report>=2.4.2"]
 screenshot = ["requests"]
-test = ["pytest", "pytest-cov", "pytest-mock", "ruamel.yaml"]
+test = ["pytest", "pytest-cov", "pytest-mock", "ruamel.yaml", "yamllint"]
 ts_unreachable_code = [
     "tree-sitter>=0.23,<0.27",
     "tree-sitter-typescript>=0.23,<0.24",
 ]
 typecheck = ["mypy", "types-PyYAML"]
-yaml = ["PyYAML==6.0.3"]
+yaml = ["PyYAML==6.0.3", "ruamel.yaml>=0.18"]
 # Everything a quality gate needs: every runtime extra (so the whole suite collects)
 # plus the build backend. Consumed as `uv sync --locked --extra dev`.
 dev = [

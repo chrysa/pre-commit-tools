@@ -93,7 +93,9 @@ test: ## Run test suite
 
 docker-test: ## Run test suite inside Docker (CI-compatible)
 	docker build -f Dockerfile.test -t pre-commit-tools-test .
-	docker run --rm pre-commit-tools-test
+	@# coverage.xml is written out even when a test fails; its container paths become the checkout paths SonarCloud reads.
+	docker run --rm -v "$(CURDIR)":/out pre-commit-tools-test \
+		sh -c 'uv run --locked --no-sync pytest --cov=$(PACKAGE_DIR) --cov-branch --cov-report=xml:/tmp/coverage.xml --cov-report=term-missing; code=$$?; sed "s|<source>/app|<source>$(CURDIR)|" /tmp/coverage.xml > /out/coverage.xml; exit $$code'
 
 test-cov: ## Run test suite with coverage report
 	$(RUN) pytest --cov=$(PACKAGE_DIR) --cov-branch \

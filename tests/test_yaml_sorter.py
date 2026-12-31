@@ -5,9 +5,18 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
 import yaml
+from yamllint import linter
+from yamllint.config import YamlLintConfig
 
-from pre_commit_hooks.yaml_sorter import main, sort_yaml_file
+from pre_commit_hooks.yaml_sorter import format_yaml, main, sort_yaml_file
+
+
+@pytest.fixture(autouse=True)
+def _run_from_tmp_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """pre-commit runs hooks from the repository root: files must lie under it."""
+    monkeypatch.chdir(tmp_path)
 
 
 def _write(tmp_path: Path, name: str, content: str) -> str:
@@ -94,24 +103,20 @@ class TestYamlSorterMain:
 class TestWorkflowCorruptionGuard:
     """Issue #215 — yaml-sorter must never touch GitHub Actions workflows."""
 
-    def test_on_key_is_corrupted_to_true_when_rewritten(self, tmp_path: Path) -> None:
-        """Characterizes WHY workflows are excluded: PyYAML (YAML 1.1) coerces the
-        top-level `on:` trigger key to the boolean True and re-serializes it as
-        `true:`, silently removing the workflow's triggers. This is the corruption
-        the hook-level exclude protects against; if the sorter is ever made
-        YAML-1.2-safe, this test should be replaced by an `on:`-preserving one.
+    def test_on_key_is_preserved_when_rewritten(self, tmp_path: Path) -> None:
+        """The sorter now loads YAML 1.2 (ruamel round-trip): the top-level `on:`
+        trigger key stays the string `on` instead of becoming the boolean True.
+        Workflows stay excluded at hook level anyway (sorting reorders `jobs`/`on`).
         """
-        # `jobs` before `on` so alphabetical sorting forces a rewrite.
         wf = _write(
             tmp_path,
             'wf.yaml',
-            'jobs:\n  a:\n    runs-on: ubuntu-latest\non:\n  push:\n    branches: [main]\n',
+            'on:\n  push:\n    branches: [main]\njobs:\n  a:\n    runs-on: ubuntu-latest\n',
         )
-        assert main([wf]) == 1  # keys reordered -> file rewritten
+        assert main([wf]) == 1  # `jobs` moved before `on` -> file rewritten
         rewritten = Path(wf).read_text()
-        assert 'true:' in rewritten  # `on:` was coerced to the boolean True
-        # the workflow no longer has a usable top-level trigger key
-        assert True in yaml.safe_load(rewritten)
+        assert 'true:' not in rewritten
+        assert 'on:' in rewritten.splitlines()
 
     def test_hook_definition_excludes_workflows(self) -> None:
         """The yaml-sorter hook must carry an `exclude` that matches
@@ -124,3 +129,137 @@ class TestWorkflowCorruptionGuard:
         assert re.search(sorter['exclude'], '.github/workflows/ci.yml'), (
             f'exclude {sorter["exclude"]!r} must match GitHub workflow paths'
         )
+
+
+# Fleet yamllint config: shared-standards templates/github-config/pre-commit-common.yaml.
+FLEET_YAMLLINT = '{extends: default, rules: {line-length: disable, document-start: disable}}'
+
+PRE_COMMIT_SAMPLE = (
+    '# top comment\n'
+    'repos:\n'
+    '- repo: https://github.com/x/y\n'
+    '  rev: v1\n'
+    '  hooks:\n'
+    '  - id: b\n'
+    '  - id: a  # inline comment\n'
+    'default_language_version:\n'
+    '  python: python3.14\n'
+)
+
+
+def _yamllint_errors(content: str) -> list[str]:
+    conf = YamlLintConfig(FLEET_YAMLLINT)
+    return [
+        f'{problem.line}:{problem.column} {problem.rule} {problem.message}'
+        for problem in linter.run(content, conf)
+        if problem.level == 'error'
+    ]
+
+
+class TestYamllintCompatibility:
+    """DEC-W2V35-05 — yaml-sorter output must pass the fleet yamllint config."""
+
+    @pytest.mark.parametrize(
+        'content',
+        [
+            PRE_COMMIT_SAMPLE,
+            'b:\n  - x\n  - y\na:\n  nested:\n  - 1\n  - 2\n',
+            'services:\n  web:\n    image: nginx\n    healthcheck:\n      test: [CMD, curl, -f, http://x/]\n',
+            '---\nb: 1\na:\n- x\n',
+        ],
+    )
+    def test_output_passes_yamllint(self, content: str) -> None:
+        formatted = format_yaml(content)
+        assert formatted is not None
+        assert _yamllint_errors(formatted) == []
+
+    def test_sequences_are_indented_under_their_key(self) -> None:
+        formatted = format_yaml(PRE_COMMIT_SAMPLE)
+        assert formatted is not None
+        assert '\nrepos:\n  - repo: https://github.com/x/y\n    rev: v1\n    hooks:\n      - id: b\n' in formatted
+
+
+class TestRoundTrip:
+    def test_data_is_unchanged_by_sorting(self) -> None:
+        formatted = format_yaml(PRE_COMMIT_SAMPLE)
+        assert formatted is not None
+        assert yaml.safe_load(formatted) == yaml.safe_load(PRE_COMMIT_SAMPLE)
+
+    def test_keys_are_sorted_and_sequence_order_kept(self) -> None:
+        formatted = format_yaml(PRE_COMMIT_SAMPLE)
+        assert formatted is not None
+        assert formatted.index('default_language_version:') < formatted.index('repos:')
+        assert formatted.index('- id: b') < formatted.index('- id: a')
+        # Mappings nested in a sequence keep their order (sequences are not walked).
+        assert formatted.index('repo:') < formatted.index('rev:') < formatted.index('hooks:')
+
+    def test_comments_are_preserved(self) -> None:
+        formatted = format_yaml(PRE_COMMIT_SAMPLE)
+        assert formatted is not None
+        assert formatted.startswith('# top comment\n')
+        # The comment column is kept, so a shifted line may end with one space before `#`.
+        assert '- id: a # inline comment\n' in formatted
+
+    def test_quotes_and_anchors_are_preserved(self) -> None:
+        content = "b: &anchor\n  k: 'quoted'\na: *anchor\n"
+        formatted = format_yaml(content)
+        assert formatted is not None
+        assert "k: 'quoted'" in formatted
+        assert '&anchor' in formatted
+        assert '*anchor' in formatted
+
+    def test_explicit_document_start_is_kept(self) -> None:
+        formatted = format_yaml('---\nb: 1\na: 2\n')
+        assert formatted == '---\na: 2\nb: 1\n'
+
+    def test_long_scalar_is_not_folded(self) -> None:
+        long_value = 'x ' * 100
+        formatted = format_yaml(f'a: {long_value.strip()}\n')
+        assert formatted == f'a: {long_value.strip()}\n'
+
+    @pytest.mark.parametrize('content', ['', '- a\n- b\n', 'a: 1\n---\nb: 2\n'])
+    def test_unsupported_documents_are_left_alone(self, content: str) -> None:
+        assert format_yaml(content) is None
+
+
+class TestIdempotence:
+    @pytest.mark.parametrize(
+        'content',
+        [
+            PRE_COMMIT_SAMPLE,
+            'b:\n  # comment above c\n  c: 1\n  a: 2\na: [1, 2]\n',
+            'z:\n- - a\n  - b\n- c\na: {k: v}\n',
+        ],
+    )
+    def test_second_pass_changes_nothing(self, tmp_path: Path, content: str) -> None:
+        f = _write(tmp_path, 'f.yaml', content)
+        assert main([f]) == 1
+        first = Path(f).read_text()
+        assert main([f]) == 0
+        assert Path(f).read_text() == first
+
+    def test_sorted_but_unindented_file_is_rewritten_once(self, tmp_path: Path) -> None:
+        """A file left by the old PyYAML dump (sorted keys, flush sequences) is fixed."""
+        f = _write(tmp_path, 'old.yaml', 'a:\n- x\n- y\n')
+        assert main([f]) == 1
+        assert Path(f).read_text() == 'a:\n  - x\n  - y\n'
+        assert main([f]) == 0
+
+    def test_full_line_comment_is_not_lost(self, tmp_path: Path) -> None:
+        """Documented limitation: it may move with the entry above it, never vanish."""
+        f = _write(tmp_path, 'c.yaml', 'b: 1\n# about a\na: 2\n')
+        main([f])
+        assert '# about a' in Path(f).read_text()
+
+
+class TestPathGuard:
+    def test_file_outside_working_tree_is_not_touched(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        outside = _write(tmp_path, 'outside.yaml', 'b: 1\na: 2\n')
+        inner = tmp_path / 'repo'
+        inner.mkdir()
+        monkeypatch.chdir(inner)
+        assert main([outside]) == 0
+        assert Path(outside).read_text() == 'b: 1\na: 2\n'
+
+    def test_missing_file_is_skipped(self) -> None:
+        assert main(['missing.yaml']) == 0

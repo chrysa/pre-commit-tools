@@ -5,6 +5,11 @@ on:
     pull_request_target:
         types: [opened, reopened, synchronize]
 
+permissions:
+    contents: read
+    issues: write
+    pull-requests: write
+
 jobs:
     call:
         uses: chrysa/github-actions/.github/workflows/labeler.yml@v1.10.0

@@ -206,6 +206,15 @@ Sort YAML file keys alphabetically (recursive). Modifies files in-place and retu
 To skip a file, exclude it in your `.pre-commit-config.yaml`.
 Boolean and mixed-type keys are handled safely.
 
+Output is written with ruamel.yaml in round-trip mode: comments, quotes and anchors are kept, and block sequences
+are indented under their key (`indent(mapping=2, sequence=4, offset=2)`), the layout yamllint's default
+`indentation` rule (`indent-sequences: true`) expects. A file is rewritten whenever its normalized form differs,
+so a file with sorted keys but flush (non-indented) sequences is fixed once; a second run changes nothing.
+Sequences are never reordered, and mappings inside sequences are not sorted. Files whose root is not a mapping
+and multi-document files are left alone. Known limitations: a full-line comment between two keys moves with the
+entry above it; an end-of-line comment keeps its column, so a shifted line may get a yamllint `comments` warning;
+a sequence nested directly in a sequence (`- - a`) is emitted as `-   - a` (yamllint `hyphens` error).
+
 ### debugger-detection
 
 Detect debugger statements (`breakpoint()`, `pdb.set_trace()`, `ipdb.set_trace()`, `pudb.set_trace()`) in Python files.

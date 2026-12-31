@@ -78,12 +78,13 @@
   name: pylint html report
 - id: yaml-sorter
   additional_dependencies:
-    - PyYAML
+    - ruamel.yaml
   description: sort yaml files keys alphabetically
   entry: yaml-sorter
-  # GitHub Actions workflows must never be sorted: PyYAML is a YAML 1.1 loader,
-  # so the top-level `on:` key parses as the boolean True and is re-serialized
-  # as `true:`, silently stripping the workflow's triggers (see issue #215).
+  # GitHub Actions workflows are never sorted. The old PyYAML (YAML 1.1) dump
+  # turned the top-level `on:` key into `true:` and stripped the triggers
+  # (issue #215); the ruamel.yaml round-trip keeps `on`, but workflows keep
+  # their hand-written key order.
   exclude: '\.github/workflows/'
   language: python
   minimum_pre_commit_version: '4.1.0'

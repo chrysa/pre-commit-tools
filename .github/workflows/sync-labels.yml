@@ -12,4 +12,9 @@ on:
 
 jobs:
     call:
+        # Least privilege, job level: contents: read to read the label file;
+        # issues: write to create/update/delete repository labels (Issues API).
+        permissions:
+            contents: read
+            issues: write
         uses: chrysa/github-actions/.github/workflows/sync-labels.yml@v1.10.0

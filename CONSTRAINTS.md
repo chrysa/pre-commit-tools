@@ -4,7 +4,7 @@ Tags: **FACT** (verified in-repo), **INFERENCE**, **UNKNOWN**.
 
 ## Platform & runtime
 
-- **CON-001 (FACT)** — Python **>= 3.14**. `pyproject.toml requires-python = ">=3.14"`;
+- **CON-001 (FACT)** — Python **>= 3.13**. `pyproject.toml requires-python = ">=3.13"`;
   `Dockerfile.test` uses `python:3.14-slim`. Consumers on older interpreters cannot
   install the package directly.
 - **CON-002 (FACT)** — Build backend is **setuptools** (`setuptools>=72`, `wheel`),
@@ -35,9 +35,6 @@ Tags: **FACT** (verified in-repo), **INFERENCE**, **UNKNOWN**.
 
 ## Dependency / supply-chain
 
-- **CON-015 (FACT)** — Dev/quality-gate depends on **`chrysa-quality-gate`** pulled
-  over `git+ssh` from `github.com/chrysa/chrysa-lib` — requires SSH access to that
-  private repo to install the `dev` extra. `pyproject.toml`.
 - **CON-016 (FACT)** — `ruff` pin (`ruff==0.16.3`) must stay in sync with the
   `ruff-pre-commit` rev used downstream. `pyproject.toml lint` extra comment.
 - **CON-017 (FACT / known upstream bug)** — ruff target kept at **py313** (not py314)
@@ -47,10 +44,10 @@ Tags: **FACT** (verified in-repo), **INFERENCE**, **UNKNOWN**.
 ## Process / repo
 
 - **CON-018 (FACT)** — Pushing to `chrysa/pre-commit-tools` requires the **`chrysa`
-  GitHub account** (`gh auth switch --user chrysa` + token injection). CLAUDE.md
-  "Known pitfalls". `anthony-greau` is pull-only (global memory).
+  GitHub account** (`gh auth switch --user chrysa`). CLAUDE.md
+  "Known pitfalls".
 - **CON-019 (FACT)** — `main` is production, `develop` is the workspace; merges are
-  PR-gated by branch protection (`gh pr merge <n> --admin` when blocked). CLAUDE.md;
+  PR-gated by branch protection. CLAUDE.md;
   chrysa SCM standards.
 - **CON-020 (FACT)** — Before `pre-commit run`, `pip install -e .` is REQUIRED so the
   console-script entry points resolve. CLAUDE.md "Known pitfalls".
@@ -58,9 +55,3 @@ Tags: **FACT** (verified in-repo), **INFERENCE**, **UNKNOWN**.
   (`graphify` 11.5M, `sys` 34.5M) exist in the working tree but are build/tool
   artefacts, not sources. Their tracked status is UNKNOWN (not verified against
   `.gitignore` here).
-
-## Contradictions to resolve (see REVIEW.md)
-
-- **CON-022** — CLAUDE.md and README describe a **Python 3.12/3.13/3.14 matrix**, but
-  `pyproject.toml requires-python`, `Dockerfile.test`, and `ci.yml` all target
-  **3.14 only**. The matrix claim appears stale.

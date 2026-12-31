@@ -9,7 +9,7 @@ Status is **Accepted** for anything currently in force in the tree.
 
 ## ADR-001 — One hook = one module + one entry point + one test file
 - **Status:** Accepted (FACT — observed structure)
-- **Context:** ~82 independent checks must stay individually toggmable by consumers.
+- **Context:** ~82 independent checks must stay individually toggleable by consumers.
 - **Decision:** Each hook is `pre_commit_hooks/<slug>.py` with a `main(argv) -> int`,
   a console script in `pyproject.toml [project.scripts]`, a manifest id in
   `.pre-commit-hooks.yaml`, and `tests/test_<slug>.py`.
@@ -23,12 +23,11 @@ Status is **Accepted** for anything currently in force in the tree.
   inline `argparse`.
 - **Consequences:** Consistent CLI and reporting; less duplication.
 
-## ADR-003 — Python 3.14 baseline
+## ADR-003 — Python 3.13 floor, 3.14 in CI
 - **Status:** Accepted (FACT — `pyproject.toml`, `Dockerfile.test`, `ci.yml`)
-- **Decision:** `requires-python = ">=3.14"`; CI and the test image run 3.14 only.
+- **Decision:** `requires-python = ">=3.13"`; CI and the test image run 3.14.
 - **Consequences:** Modern typing; consumers on older interpreters cannot install
-  directly. **Note:** CLAUDE.md/README still mention a 3.12–3.14 matrix — stale (see
-  REVIEW.md / CON-022).
+  directly. The 3.13 floor itself is not exercised by CI.
 
 ## ADR-004 — setuptools build backend, `pyproject.toml` single source of truth
 - **Status:** Accepted (FACT)
@@ -44,7 +43,7 @@ Status is **Accepted** for anything currently in force in the tree.
   matching hooks require them.
 - **Consequences:** Light default install; a hook fails clearly if its extra is missing.
 
-## ADR-006 — ruff pinned to py313 target despite 3.14 runtime
+## ADR-006 — ruff pinned to py313 target despite 3.14 in CI
 - **Status:** Accepted, temporary (FACT — `[tool.ruff]` comment)
 - **Decision:** Keep ruff `target-version`/behaviour at py313 because `ruff format
   <=0.15.15` strips multi-except parentheses under py314.

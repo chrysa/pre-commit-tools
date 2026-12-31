@@ -35,7 +35,7 @@ consumers. Evidence: `pre_commit_hooks/*.py`, `pyproject.toml [project.scripts]`
 
 | ID | Requirement | Status | Evidence |
 |----|-------------|--------|----------|
-| REQ-NFR-001 | Python >= 3.14 | ENFORCED (FACT) | `pyproject.toml requires-python = ">=3.14"`, `Dockerfile.test FROM python:3.14-slim` |
+| REQ-NFR-001 | Python >= 3.13 | ENFORCED (FACT) | `pyproject.toml requires-python = ">=3.13"`, `Dockerfile.test FROM python:3.14-slim` |
 | REQ-NFR-002 | Test coverage stays >= 85% | ENFORCED (FACT) | `pyproject.toml addopts = "... --cov-fail-under=85"` |
 | REQ-NFR-003 | Lint (ruff) with zero tolerance; every `# noqa` carries a rule code + reason | ENFORCED (FACT) | `pyproject.toml [tool.ruff]`, CLAUDE.md "Ruff — zero tolerance" |
 | REQ-NFR-004 | Static typing enforced via mypy (strict-leaning flags) | ENFORCED (FACT) | `pyproject.toml [tool.mypy]` (`warn_unreachable`, `warn_unused_ignores`, …) |

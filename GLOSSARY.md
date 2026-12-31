@@ -28,8 +28,6 @@ Terms as used in this repo. Tags: **FACT** unless noted.
   MCP config, CLAUDE.md facts, assets-present, managed-asset drift.
 - **Screenshot sync** — `pre_commit_hooks/screenshot_sync/` + `screenshot_capture.py` /
   `screenshot_publish.py`; captures and publishes UI screenshots of *consumer* projects.
-- **chrysa-quality-gate** — external package pulled over `git+ssh` from `chrysa-lib`
-  for the dev/quality-gate extra.
 - **APE v2** — project-scope hook under `.claude/ape/` (`ape-transform-v2`); added in
   commit #418. (INFERENCE: agent-prompt-engineering transform; full purpose in
   `.claude/ape/README.md`.)

@@ -30,17 +30,11 @@ The project *provides* defensive hooks (its product):
 `sentry_no_default_pii`, `react_token_localstorage`. These enforce security norms in
 *consumer* repos.
 
-## Supply chain (FACT / flag)
+## Supply chain (FACT)
 
-- **FLAG-SEC-001 (INFERENCE, MEDIUM)** — `dev`/quality-gate extra installs
-  `chrysa-quality-gate` via **`git+ssh` from a mutable ref**
-  (`chrysa-lib.git@v0.3.1#subdirectory=...`). A tag is used (good), but git deps
-  bypass PyPI hash pinning. Owner decision: acceptable for a private internal tool;
-  document that consumers installing only the runtime hooks do **not** pull this.
 - **FACT** — Runtime parsing deps `tree-sitter` + `tree-sitter-typescript` are version-
   ranged; `ruff` is pinned. Dependabot + `dependabot_classified_deps` hook govern bumps.
-- **FACT** — `.mcp.json` is present at repo root; MCP server definitions were not
-  audited here (UNKNOWN whether any embed tokens — quick read advised by owner).
+- **FACT** — `.mcp.json` references its credentials through environment variables only.
 
 ## Code-execution considerations (INFERENCE)
 
@@ -57,5 +51,3 @@ The project *provides* defensive hooks (its product):
 ## Owner action items (non-blocking)
 
 1. Confirm `.secrets.baseline` / fixtures hold only synthetic credentials.
-2. Confirm `.mcp.json` embeds no tokens (env-referenced only).
-3. Decide whether the `git+ssh` quality-gate dep should be vendored/pinned by hash.

@@ -31,24 +31,19 @@ skipped, and the contradictions found.
 
 ## Contradictions found (for owner)
 
-1. **Python version matrix.** CLAUDE.md ("Matrix: Python 3.12, 3.13, 3.14") and
-   README badge history imply a 3.12–3.14 matrix, but `pyproject.toml`
-   (`requires-python = ">=3.14"`), `Dockerfile.test` (`python:3.14-slim`), and
-   `ci.yml`/`publish.yml` (`python-version: "3.14"`, artifact `test-results-3.14`)
-   target **3.14 only**. → CLAUDE.md matrix claim is stale. (CON-022, ADR-003)
-2. **Entry-point location.** CLAUDE.md and the "Creating a new hook" checklist say
+1. **Entry-point location.** CLAUDE.md and the "Creating a new hook" checklist say
    entry points and deps live in **`setup.cfg`**, and the Architecture block lists
    `setup.cfg`. The real source of truth is **`pyproject.toml`**
    (`[project.scripts]`, `[project.optional-dependencies]`); no `setup.cfg` drives
    this. → CLAUDE.md references are stale. (ADR-004)
-3. **Version drift in prose.** ARCHITECTURE.md says "package version `0.0.34`" and
+2. **Version drift in prose.** ARCHITECTURE.md says "package version `0.0.34`" and
    "~80 hooks / 81 hook ids"; the manifest and `[project.scripts]` now hold **82**
    ids each. Minor count drift — verify the current version in `pyproject.toml`
    before quoting.
 
 ## Doc debt / recommendations (non-blocking)
 
-- Fix the three contradictions above in CLAUDE.md / ARCHITECTURE.md (owner; source edit out of scope here).
+- Fix the two contradictions above in CLAUDE.md / ARCHITECTURE.md (owner; source edit out of scope here).
 - Consider regenerating the README hook count and ARCHITECTURE counts (82) via `make`.
 - `.mcp.json` and `.claude/ape/` not deeply audited — quick owner review suggested.
 

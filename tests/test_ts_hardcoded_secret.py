@@ -20,7 +20,7 @@ class TestDetectHardcodedSecrets:
         assert detect_hardcoded_secrets('const x = 1;\n', 'f.ts') == []
 
     def test_hardcoded_api_key_detected(self) -> None:
-        src = 'const apiKey = "abc1234567890";\n'
+        src = 'const apiKey = "abc1234567890";\n'  # gitleaks:allow
         result = detect_hardcoded_secrets(src, 'f.ts')
         assert len(result) == 1
         assert 'API_KEY' in result[0][2]
@@ -54,7 +54,7 @@ class TestDetectHardcodedSecrets:
         assert detect_hardcoded_secrets(src, 'f.ts') == []
 
     def test_disable_comment_suppresses(self) -> None:
-        src = 'const apiKey = "abc1234567890"; // ts-hardcoded-secret: disable\n'
+        src = 'const apiKey = "abc1234567890"; // ts-hardcoded-secret: disable\n'  # gitleaks:allow
         assert detect_hardcoded_secrets(src, 'f.ts') == []
 
     def test_short_value_not_flagged(self) -> None:
@@ -90,7 +90,7 @@ class TestTsHardcodedSecretMain:
         assert main([f]) == 0
 
     def test_violation_returns_1(self, tmp_path: Path) -> None:
-        f = _write(tmp_path, 'bad.ts', 'const apiKey = "abc1234567890";\n')
+        f = _write(tmp_path, 'bad.ts', 'const apiKey = "abc1234567890";\n')  # gitleaks:allow
         assert main([f]) == 1
 
     def test_empty_args_returns_0(self) -> None:
